@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة تحكم — مرجع الكود السوري</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{ --o:#E8741E; --od:#C85A0E; --bg:#FFF8F2; --ink:#2B2118; --line:#f0e0d0; }
+  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--ink)}
+  .hidden{display:none!important}
+  header{background:linear-gradient(135deg,var(--o),var(--od));color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 3px 12px rgba(200,90,14,.3)}
+  header h1{font-size:18px;margin:0}
+  button{cursor:pointer;border:none;border-radius:10px;padding:10px 16px;font-weight:700;font-size:14px}
+  .btn{background:var(--o);color:#fff}.btn:hover{background:var(--od)}
+  .btn-ghost{background:#fff;color:var(--od);border:1px solid var(--line)}
+  .btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+  .danger{background:#e23d3d;color:#fff}
+  .wrap{max-width:1100px;margin:0 auto;padding:18px}
+  /* تسجيل الدخول */
+  #login{max-width:380px;margin:8vh auto;background:#fff;padding:28px;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.08);text-align:center}
+  #login h2{color:var(--od)}
+  input,select{width:100%;padding:11px;margin:7px 0;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit}
+  input:focus,select:focus{outline:none;border-color:var(--o)}
+  /* بطاقات الإحصاء */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+  .stat{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(232,116,30,.08);border:1px solid var(--line)}
+  .stat .n{font-size:28px;font-weight:900;color:var(--od)}
+  .stat .l{color:#9a8a7a;font-size:13px;margin-top:3px}
+  .card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.04);border:1px solid var(--line);margin-bottom:18px}
+  .card h3{margin:0 0 12px;color:var(--od)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+  .row>div{flex:1;min-width:120px}
+  label{font-size:12px;color:#9a8a7a;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line)}
+  th{background:#fdf1e6;color:var(--od);font-size:12px}
+  .pill{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;display:inline-block}
+  .p-ok{background:#e6f6e6;color:#2a8a2a}.p-av{background:#eef;color:#4646c8}.p-no{background:#fde6e6;color:#c83232}.p-ex{background:#fdf0e0;color:#b8731a}
+  code{background:#fdf1e6;padding:3px 7px;border-radius:6px;font-weight:700;letter-spacing:.5px}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tab{background:#fff;border:1px solid var(--line);color:#9a8a7a}.tab.active{background:var(--o);color:#fff}
+  .codes-out{background:#fdf8f3;border:1px dashed var(--o);border-radius:12px;padding:12px;margin-top:12px;max-height:200px;overflow:auto;font-family:monospace;font-size:13px;line-height:1.9}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9}
+  .modal .box{background:#fff;padding:24px;border-radius:18px;text-align:center;max-width:320px}
+  .muted{color:#9a8a7a;font-size:12px}
+</style>
+</head>
+<body>
+
+<!-- ====== شاشة الدخول ====== -->
+<div id="login">
+  <h2>🔐 لوحة التحكم</h2>
+  <p class="muted">مرجع الكود العربي السوري</p>
+  <input id="email" type="email" placeholder="البريد الإلكتروني">
+  <input id="password" type="password" placeholder="كلمة المرور">
+  <button class="btn" style="width:100%;margin-top:8px" onclick="login()">دخول</button>
+  <p id="loginErr" style="color:#e23d3d;font-size:13px"></p>
+</div>
+
+<!-- ====== التطبيق ====== -->
+<div id="app" class="hidden">
+  <header>
+    <h1>📊 لوحة تحكم المبيعات والتفعيل</h1>
+    <button class="btn-ghost btn-sm" onclick="logout()">خروج</button>
+  </header>
+  <div class="wrap">
+    <div class="stats" id="stats"></div>
+
+    <!-- توليد الأكواد -->
+    <div class="card">
+      <h3>➕ توليد أكواد للبيع</h3>
+      <div class="row">
+        <div><label>العدد</label><input id="gCount" type="number" value="10" min="1" max="500"></div>
+        <div><label>الخطة</label><select id="gPlan"><option value="lifetime">مدى الحياة</option><option value="yearly">سنوي</option><option value="monthly">شهري</option></select></div>
+        <div><label>أجهزة لكل كود</label><input id="gDevices" type="number" value="1" min="1" max="5"></div>
+        <div><label>السعر (للإحصاء)</label><input id="gPrice" type="number" value="0" min="0"></div>
+        <div><label>اسم الدفعة</label><input id="gBatch" type="text" placeholder="مثلاً: دفعة-حزيران"></div>
+        <div><label>تاريخ الانتهاء (اختياري)</label><input id="gExpiry" type="date"></div>
+        <div style="flex:0"><button class="btn" onclick="generate()">توليد</button></div>
+      </div>
+      <div id="genOut" class="codes-out hidden"></div>
+      <div id="genActions" class="hidden" style="margin-top:10px">
+        <button class="btn-ghost btn-sm" onclick="exportCodes()">📥 تصدير نصّي</button>
+        <button class="btn-ghost btn-sm" onclick="printQRs()">🖨️ طباعة أوراق QR</button>
+      </div>
+    </div>
+
+    <!-- التبويبات -->
+    <div class="tabs">
+      <button class="tab active" id="tab-codes" onclick="showTab('codes')">الأكواد</button>
+      <button class="tab" id="tab-acts" onclick="showTab('acts')">الأجهزة المُفعَّلة</button>
+    </div>
+
+    <!-- جدول الأكواد -->
+    <div class="card" id="view-codes">
+      <div class="row" style="margin-bottom:10px">
+        <div><input id="filter" type="text" placeholder="🔍 بحث بالكود أو الدفعة..." oninput="renderCodes()"></div>
+        <div style="flex:0"><button class="btn-ghost btn-sm" onclick="loadAll()">↻ تحديث</button></div>
+      </div>
+      <div style="overflow:auto"><table id="codesTbl"></table></div>
+    </div>
+
+    <!-- جدول الأجهزة -->
+    <div class="card hidden" id="view-acts">
+      <div style="overflow:auto"><table id="actsTbl"></table></div>
+    </div>
+  </div>
+</div>
+
+<div id="qrModal" class="modal hidden" onclick="this.classList.add('hidden')">
+  <div class="box" onclick="event.stopPropagation()">
+    <h3 id="qrCode"></h3>
+    <img id="qrImg" width="220" height="220" alt="QR">
+    <p class="muted">امسح هذا الرمز في التطبيق لتعبئة الكود</p>
+    <button class="btn-ghost btn-sm" onclick="document.getElementById('qrModal').classList.add('hidden')">إغلاق</button>
+  </div>
+</div>
+
+<script>
+// ====== الإعدادات: الصق بيانات مشروع Supabase (anon key آمن للعرض) ======
+const SUPABASE_URL = 'https://jbfblmgynrmmybwiqzvb.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpiZmJsbWd5bnJtbXlid2lxenZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3NDIwNDEsImV4cCI6MjA5NjMxODA0MX0.gfHdsbXib-DTGlcSByeUAnkk9D9VdriyS6nWqqysNsI';
+// =====================================================================
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+let CODES = [], ACTS = [], lastGen = [];
+
+async function login(){
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if(error){ document.getElementById('loginErr').textContent = 'بيانات الدخول غير صحيحة'; return; }
+  enter();
+}
+async function logout(){ await sb.auth.signOut(); location.reload(); }
+function enter(){ document.getElementById('login').classList.add('hidden'); document.getElementById('app').classList.remove('hidden'); loadAll(); }
+
+sb.auth.getSession().then(({data})=>{ if(data.session) enter(); });
+
+async function loadAll(){
+  const { data: codes } = await sb.from('codes_overview').select('*').order('created_at',{ascending:false});
+  CODES = codes || [];
+  const { data: acts } = await sb.from('activations').select('*, license_codes(code, batch)').order('activated_at',{ascending:false});
+  ACTS = acts || [];
+  renderStats(); renderCodes(); renderActs();
+}
+
+function renderStats(){
+  const total = CODES.length;
+  const activated = CODES.filter(c=>c.device_count>0).length;
+  const devices = CODES.reduce((s,c)=>s+(c.device_count||0),0);
+  const revenue = CODES.reduce((s,c)=>s+(Number(c.price)||0),0);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="n">${total}</div><div class="l">إجمالي الأكواد</div></div>
+    <div class="stat"><div class="n">${activated}</div><div class="l">أكواد مُفعَّلة</div></div>
+    <div class="stat"><div class="n">${devices}</div><div class="l">أجهزة نشطة</div></div>
+    <div class="stat"><div class="n">${revenue.toLocaleString()}</div><div class="l">إجمالي المبيعات</div></div>`;
+}
+
+function statusPill(c){
+  if(c.revoked) return '<span class="pill p-no">موقوف</span>';
+  if(c.expires_at && new Date(c.expires_at)<new Date()) return '<span class="pill p-ex">منتهٍ</span>';
+  if(c.device_count>0) return '<span class="pill p-ok">مُفعَّل</span>';
+  return '<span class="pill p-av">متاح</span>';
+}
+
+function renderCodes(){
+  const f = (document.getElementById('filter').value||'').trim();
+  const rows = CODES.filter(c=>!f || (c.code||'').includes(f) || (c.batch||'').includes(f));
+  let h = `<tr><th>الكود</th><th>الخطة</th><th>الأجهزة</th><th>الحالة</th><th>الدفعة</th><th>السعر</th><th>إجراءات</th></tr>`;
+  for(const c of rows){
+    const plan = {lifetime:'مدى الحياة',yearly:'سنوي',monthly:'شهري'}[c.plan]||c.plan;
+    h += `<tr>
+      <td><code>${c.code}</code></td>
+      <td>${plan}</td>
+      <td>${c.device_count||0} / ${c.max_devices}</td>
+      <td>${statusPill(c)}</td>
+      <td>${c.batch||'—'}</td>
+      <td>${c.price||0}</td>
+      <td>
+        <button class="btn-ghost btn-sm" onclick="showQR('${c.code}')">QR</button>
+        <button class="btn-ghost btn-sm" onclick="copyCode('${c.code}')">نسخ</button>
+        <button class="${c.revoked?'btn':'danger'} btn-sm" onclick="toggleRevoke('${c.id}',${c.revoked})">${c.revoked?'تفعيل':'إيقاف'}</button>
+        <button class="danger btn-sm" onclick="delCode('${c.id}')">حذف</button>
+      </td></tr>`;
+  }
+  document.getElementById('codesTbl').innerHTML = h;
+}
+
+function renderActs(){
+  let h = `<tr><th>الكود</th><th>الاسم</th><th>معرّف الجهاز</th><th>تاريخ التفعيل</th><th>آخر ظهور</th><th>إجراء</th></tr>`;
+  for(const a of ACTS){
+    h += `<tr>
+      <td><code>${a.license_codes?.code||'—'}</code></td>
+      <td>${a.user_name||'—'}</td>
+      <td style="font-family:monospace;font-size:11px">${a.device_id}</td>
+      <td>${new Date(a.activated_at).toLocaleDateString('ar')}</td>
+      <td>${a.last_seen?new Date(a.last_seen).toLocaleDateString('ar'):'—'}</td>
+      <td><button class="danger btn-sm" onclick="resetDevice('${a.id}')">تحرير الجهاز</button></td>
+    </tr>`;
+  }
+  document.getElementById('actsTbl').innerHTML = h;
+}
+
+function showTab(t){
+  document.getElementById('tab-codes').classList.toggle('active',t==='codes');
+  document.getElementById('tab-acts').classList.toggle('active',t==='acts');
+  document.getElementById('view-codes').classList.toggle('hidden',t!=='codes');
+  document.getElementById('view-acts').classList.toggle('hidden',t!=='acts');
+}
+
+function randCode(){
+  const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // بلا أحرف ملتبسة
+  const seg=()=>Array.from({length:4},()=>a[Math.floor(Math.random()*a.length)]).join('');
+  return 'SYC-'+seg()+'-'+seg()+'-'+seg();
+}
+
+async function generate(){
+  const count = Math.min(500, Math.max(1, +document.getElementById('gCount').value||1));
+  const plan = document.getElementById('gPlan').value;
+  const max_devices = +document.getElementById('gDevices').value||1;
+  const price = +document.getElementById('gPrice').value||0;
+  const batch = document.getElementById('gBatch').value.trim()||null;
+  const exp = document.getElementById('gExpiry').value;
+  const expires_at = exp ? new Date(exp).toISOString() : null;
+  const rows = Array.from({length:count},()=>({code:randCode(),plan,max_devices,price,batch,expires_at}));
+  const { error } = await sb.from('license_codes').insert(rows);
+  if(error){ alert('خطأ: '+error.message); return; }
+  lastGen = rows.map(r=>r.code);
+  document.getElementById('genOut').classList.remove('hidden');
+  document.getElementById('genActions').classList.remove('hidden');
+  document.getElementById('genOut').innerHTML = lastGen.join('<br>');
+  loadAll();
+}
+
+function exportCodes(){
+  const blob = new Blob([lastGen.join('\n')],{type:'text/plain'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='codes.txt'; a.click();
+}
+function printQRs(){
+  const w=window.open('');
+  w.document.write('<div style="display:flex;flex-wrap:wrap;gap:16px;font-family:sans-serif">'+
+    lastGen.map(c=>`<div style="text-align:center;border:1px solid #ddd;padding:10px;border-radius:8px"><img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${c}"><div style="font-weight:bold;margin-top:6px">${c}</div></div>`).join('')+
+    '</div>');
+  w.document.close(); w.print();
+}
+function showQR(code){
+  document.getElementById('qrCode').textContent = code;
+  document.getElementById('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(code);
+  document.getElementById('qrModal').classList.remove('hidden');
+}
+function copyCode(c){ navigator.clipboard.writeText(c); }
+async function toggleRevoke(id,cur){ await sb.from('license_codes').update({revoked:!cur}).eq('id',id); loadAll(); }
+async function delCode(id){ if(confirm('حذف هذا الكود نهائياً؟')){ await sb.from('license_codes').delete().eq('id',id); loadAll(); } }
+async function resetDevice(id){ if(confirm('تحرير هذا الجهاز؟ سيتمكّن الكود من التفعيل على جهاز جديد.')){ await sb.from('activations').delete().eq('id',id); loadAll(); } }
+</script>
+</body>
+</html>
